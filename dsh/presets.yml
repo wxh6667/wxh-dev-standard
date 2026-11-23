@@ -95,8 +95,6 @@
             config:
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
-              - id: tool-subagent-list-agents
-                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
               - id: tool-subagent
                 name: '@deepseek-ai/dsh-tool-subagent'
                 config:
@@ -246,8 +244,6 @@
             config:
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
-              - id: tool-subagent-list-agents
-                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
               - id: tool-subagent
                 name: '@deepseek-ai/dsh-tool-subagent'
                 config:
@@ -293,6 +289,7 @@
               prefix: >-
                 你是只读代码探索子代理。目标是快速定位相关文件、符号、调用链和约束，
                 返回精确的 file:line 与结论。不要修改文件，不要执行 shell，不要给泛泛建议。
+                按调用方要求的搜索广度（medium / very thorough）调整范围，并行发起互不依赖的搜索；只读相关片段而不是整文件转储；最终消息用绝对路径给出关键文件和结论，不写报告文件。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:

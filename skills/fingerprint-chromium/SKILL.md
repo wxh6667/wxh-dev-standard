@@ -7,6 +7,8 @@ description: 运行和管理 my-fingerprint-chromium 指纹浏览器容器（基
 
 镜像：`registry.cn-shanghai.aliyuncs.com/heilaowang/my-fingerprint-chromium:148.0.7778.215`
 
+**2026-11-24 起仓库 master（commit b6bf7f9）修复了多个实测破绽：语言 q 值泄漏、getUserMedia 挂起、字体集触发 Pixelscan masking（换 ubuntu:24.04 基础 + 补 fonts-liberation-sans-narrow）、CSS ActiveText 调色板（构建期二进制补丁）。修复后的镜像本地 tag 为 `148.0.7778.215-fp6`，线上 `148.0.7778.215` tag 尚未重新发布——用旧 tag 启动的容器不含这些修复。**
+
 一个容器实例 = 一个浏览器实例。指纹身份（种子/CPU 核数/屏幕分辨率）首次启动随机生成，持久化在数据卷的 `.container-identity` 里，重启不变。源码仓库：`~/桌面/codes/my-fingerprint-chromium`（详细文档在其 `dosc/` 目录）。
 
 ## 启动与验证
@@ -109,7 +111,11 @@ npm install puppeteer@npm:rebrowser-puppeteer puppeteer-core@npm:rebrowser-puppe
 
 Python 侧用 Patchright（`pip install patchright`）。不要叠加 puppeteer-extra-stealth 之类 JS 注入插件，Proxy 包裹本身是更强信号。接入后用 `https://bot-detector.rebrowser.net/` 自检（已加入 `open-score-sites.sh` 默认清单）。
 
+补丁对 `connect_over_cdp`/`puppeteer.connect` 附着模式同样生效（实测）。要页面脚本完全观察不到执行痕迹，设 `REBROWSER_PATCHES_RUNTIME_FIX_MODE=alwaysIsolated`（代价：失去主世界访问和 exposeFunction）；默认 addBinding 模式保留主世界访问。CDP 鼠标坐标在本镜像构建上一致（上游 issue #110 不复现）。
+
 Canvas 策略二选一：默认确定性噪声（跨 profile 可区分，但 Pixelscan 类 masking 检查会识破）；要过 masking 检查就追加 `--disable-spoofing=canvas`（代价：同宿主机所有实例共享同一 canvas 哈希，跨账号可关联）。
+
+**Pixelscan 全绿配方（2026-11-24 fp6 镜像住宅出口 UI 实测：consistent / No masking / No proxy / No automated behavior）**：fp6 起镜像换 ubuntu:24.04 基础并补齐 fonts-liberation-sans-narrow（Pixelscan 探针含此族，缺它 osFontsStatus=false），加上 `--disable-spoofing=canvas` 即全绿。多账号需跨 profile 区分时保持默认 canvas 噪声，此时仅 masking 红、Bot/Proxy 仍绿。注意：出口 IP 被 Pixelscan 判 Proxy（如 Ashburn 段）时综合判定仍会 inconsistent，与指纹无关。
 
 ## 可视化调试（noVNC）
 
@@ -132,6 +138,10 @@ docker exec fp-account-1001 get-clipboard.sh                          # 读回�
 
 - 宿主机必须允许非特权 user namespace（Chrome 沙箱依赖）。本机启动必须带 `--security-opt seccomp=unconfined`。启动报 `No usable sandbox` 时，放开宿主机的 `kernel.apparmor_restrict_unprivileged_userns`；镜像不提供 `--no-sandbox` 兜底。
 - 伪装 `FINGERPRINT_PLATFORM=windows/macos` 时容器自动模拟任务栏（写 `_NET_WORKAREA` + 窗口取工作区尺寸，`screen.avail*` 小于全屏）；`linux` 保持无任务栏布局。headless 模式不适用该机制。
+- **UA 模拟实测（2026-11-24，FINGERPRINT_PLATFORM=windows + PLATFORM_VERSION=10.0.22631）**：JS 层（UA/platform/userAgentData/高熵 platformVersion/arch/bitness）、HTTP 头（Sec-Ch-Ua-Platform "Windows"，高熵头按规范等站点 Accept-CH 才发）、任务栏 avail 模拟均正确；windows 伪装下 `measureText()` 正常（Linux 平台的 issue #96 近零值不出现）。Linux 宿主伪装 Windows 的固有破绽是 CSS `ActiveText` 系统色（Linux 内置调色板纯红 vs Windows hotlight rgb(0,102,204)，bot-detector `platformMismatch` 检测项）——**fp4 起镜像在构建期用 `docker/patch-system-colors.py` 修补内核二进制解决**（30 个 CSS 系统色仅 ActiveText 变化，检测项转绿）；fullVersionList 尾差用 `FINGERPRINT_BRAND_VERSION=148.0.7778.215` 对齐。内核合成字体集仍缺 Segoe UI/Calibri 等（种子相关，改不了）。
 - WebGL 无 GPU 时如实报 llvmpipe（渲染像素与上报渲染器一致，无自相矛盾）；伪装 GPU 触发 Cloudflare 循环时追加 `--disable-spoofing=gpu`。宿主机有独显可 `/dev/dri` 直通走真机渲染（进阶用法）。
-- 已知内核边界（按目标站点实测，不可配置）：`measureText()` 文字度量返回接近 0（上游 issue #96）；canvas 噪声的子矩形/读回路径一致性缺陷（issue #98/#99）；Pixelscan 能识别 canvas 噪声；fingerprint.com playground 对 Chromium + CDP 组合报 bot 信号。不要升级到 150——canvas 像素读回时渲染进程崩溃（issue #94，维护者确认下版本修复），等 151 发布且该 issue 关闭再评估。
-- 出口 IP 质量比指纹调优更重要：数据中心 IP 比指纹更容易触发拦截，代理质量优先。
+- 已知内核边界（按目标站点实测，不可配置）：`measureText()` 文字度量返回接近 0（上游 issue #96，`--disable-spoofing=canvas` 后恢复正常）；canvas 噪声的子矩形/读回路径一致性缺陷（issue #98/#99）；**WebRTC ICE 被内核硬阻断，任何配置下零候选**（不泄漏真实 IP，但 CreepJS 报 `host connection: blocked`，依赖 WebRTC 的站点看到功能禁用）；经 SOCKS5 出口 HTTP/3 回落 HTTP/2（真实 Chrome 配 SOCKS5 同样如此，不算破绽）；fingerprint.com playground 对 Chromium + CDP 组合报 bot 信号。不要升级到 150——canvas 像素读回时渲染进程崩溃（issue #94，维护者确认下版本修复），等 151 发布且该 issue 关闭再评估。
+- CreepJS "like headless" 的 noWebShare/noContentIndex/noContactsManager/noDownlinkMax 在真实 Linux Chrome 上同样为 true，是 Linux 平台特征不是容器破绽，不必追。
+- 媒体设备：修复版镜像 `BROWSER_MEDIA_DEVICES=fake`（默认）同时带 fake-ui，getUserMedia 直接成功；代价是 permissions 报 granted、设备标签提前暴露 Fake 字样。旧镜像只有 fake-device，getUserMedia 会永久挂起（Xvfb 权限弹窗无人应答）。
+- 语言派生不带 q 值（修复版）：`navigator.languages=["en-US","en"]`、header `en-US,en;q=0.9`。旧镜像泄漏字面语言 `"en;q=0.9"` 且 header 双重 q 后缀，Pixelscan 直接采集。
+- 出口 IP 质量比指纹调优更重要：数据中心 IP 比指纹更容易触发拦截，代理质量优先。住宅代理节点域名本地 DNS 可能解析失败，用 DoH（`https://dns.alidns.com/resolve?name=<host>&type=A`）拿 IP 直连绕过；astroproxy US 节点出口会间歇性抽风，测试前先 curl 探活。

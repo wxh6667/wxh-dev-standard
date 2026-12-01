@@ -91,3 +91,10 @@ PyInstaller 打包登机牌生成器 exe 全链路：宿主 scp 项目文件 →
 ## 实战案例（2026-10-31）PySide6 项目走项目自带构建脚本
 
 `pms-complete-delivery` 客户端：宿主 `scp -r client` 到 `C:\Users\winuser\pms\client`（脚本按 `%~dp0..` 推导项目根，必须保持 `client` 子目录层级）→ `client.bat install` → `client.bat build`（内部跑 pytest + PyInstaller + 压缩 ZIP + 清理中间目录）→ 取回 `dist\ProductionManagement` 与 `dist\ProductionManagement-V1.0.zip`。首次 `install` 因官方源超时失败，配好 pip.ini 后约 2 分钟装完 PySide6 6.11.2；构建测试+打包约 3 分钟。产物未压缩 115MB、ZIP 49.7MB，offscreen 启动 12 秒存活。带 GUI 启动批处理时用 `cmd /c ...bat build > build.log 2>&1 &` 后台跑，再用 `Get-Content -Tail` 轮询，避免 ssh 长时间阻塞。
+
+## 实战案例（2026-11-30）label-ai-node PyInstaller onedir
+
+- 分离构建别用 Start-Process + 重定向：登录会话里 cmd 启动后零输出即退出、日志 0 字节。改用 `schtasks /create ... /run` 跑 build.bat，进程独立于 SSH 会话，pip.log/pyi.log 照常落盘轮询。
+- onedir 优于 onefile：2G VM 上 onefile 的 PKG 压缩阶段会被换页拖死（12 分钟只消耗 3 秒 CPU）；onedir 跳过压缩，CPU 时间稳定增长直至完成；交付用 `tar -czf` 整目录。
+- onnxruntime 版本陷阱：该 VM 上 onnxruntime >=1.22 导入即 0xC0000005，1.20.1 正常；打包前先 `python -c "import onnxruntime"` 验证。opencv-python 与 opencv-python-headless 并存时卸载任一都会删掉共用 cv2，需 force-reinstall headless。
+- 产物验证：dry-run（LABEL_DRY_RUN=1 + fixtures）端到端跑出 result.json 才算通过，比"exe 文件存在"可靠。

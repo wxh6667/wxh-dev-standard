@@ -107,12 +107,32 @@
       "comparison": {
         "identical_files": 108,
         "locally_modified_files": 1,
+        "local_only_files": 1
+      },
+      "local_modifications": [
+        "SKILL.md",
+        "references/anti-generic-web.md (local only)"
+      ],
+      "notes": "All 109 original local paths exist in this snapshot. Assets and references are retained; the instruction body has local policy edits. 2026-12-02: added references/anti-generic-web.md absorbed from google-gemini/demolab gemini-frontend-design (Apache-2.0), linked from SKILL.md Website Mode."
+    },
+    "google-gemini": {
+      "repo": "https://github.com/google-gemini/demolab",
+      "base_commit": "6a5e364114af46a31afd64f833a41e3d83271da6",
+      "status": "mixed",
+      "upstream_prefix": "skills/",
+      "upstream_head": "6a5e364114af46a31afd64f833a41e3d83271da6",
+      "comparison": {
+        "identical_files": 1,
+        "locally_modified_files": 1,
         "local_only_files": 0
       },
       "local_modifications": [
-        "SKILL.md"
+        "deep-research/SKILL.md"
       ],
-      "notes": "All 109 local paths exist in this snapshot. Assets and references are retained; the instruction body has local policy edits."
+      "excluded_upstream_skills": [
+        "gemini-frontend-design"
+      ],
+      "notes": "Vendored 2026-12-02. Only deep-research is installed as a skill; its description was localized with routing boundaries and a Local adaptation section maps research/browser subagents to this host's Agent tool. gemini-frontend-design is not installed as a second design entry: its incremental anti-generic rules were absorbed into app-shell-ui/references/anti-generic-web.md. LICENSE is the upstream Apache-2.0 copy."
     }
   }
 }

@@ -9,7 +9,8 @@
 |------|------|----------|------|
 | `cloudflare/` | https://github.com/cloudflare/skills | 2026-09-17 | 全量 14 个，含本地此前缺失的 `nextjs-on-cloudflare` |
 | `mattpocock/` | https://github.com/mattpocock/skills | 2026-09-17 | engineering / productivity / misc 全量（有意排除上游 `grill-me`，与 `grilling` 重复；排除上游 `code-review`，自研版替代；排除不稳定目录 `implement-spec` / `pr` / `retro`）；`in-progress` 中仅收录本地已启用的 6 个；另有 3 个上游已不存在的本地快照（`edit-article`、`qa`、`request-refactor-plan`），来源不明、按本地版本保留。2026-11-01 本地合并：`claude-handoff`→`handoff`，`ubiquitous-language`→`domain-modeling`，`grill-with-docs`→`grilling`+`domain-modeling`，`design-an-interface`→`codebase-design/DESIGN-IT-TWICE.md`，`writing-great-skills`→`writing-for-agents`；删除 `obsidian-vault`（依赖作者个人路径）、`scaffold-exercises`（课程专用）。同步上游时不要把这些目录重新带回。2026-11-03 本地修订：`grilling` 每轮问题改为经交互选择器（Claude Code `AskUserQuestion`）呈现选项，文本格式仅作回退；2026-11-14 本地修订：`grilling` description 补 `grillme`/`grill me`/中文触发词与需求不明确场景，`app-shell-ui` description 补页面优化/重设计触发词，均只改 frontmatter 发现入口 |
-| `app-shell-ui/` | https://github.com/yg2224/app-shell-ui | 2026-09-17 | Apache-2.0，需整目录安装（含 assets / references） |
+| `app-shell-ui/` | https://github.com/yg2224/app-shell-ui | 2026-09-17 | Apache-2.0，需整目录安装（含 assets / references）。2026-12-02 本地新增 `references/anti-generic-web.md`：吸收 google-gemini/demolab `gemini-frontend-design` 的反 AI 味视觉纪律（字号/首屏/装饰禁令与交付审计），由 SKILL.md Website Mode 按需引用；同步上游时保留该文件与引用 |
+| `google-gemini/` | https://github.com/google-gemini/demolab | 2026-12-02 | Apache-2.0（LICENSE 随目录保留）。仅收录 `deep-research`（多子代理并行深度调研），description 本地化为中文并补路由边界，正文附 Local adaptation 节映射本宿主子代理与证据分级；上游 `gemini-frontend-design` 不整包安装，增量已吸收进 `app-shell-ui/references/anti-generic-web.md`，同步上游时不要把它作为第二个设计入口带回 |
 
 同步方法：
 

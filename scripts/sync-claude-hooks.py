@@ -72,6 +72,9 @@ SKILL_OVERRIDES_BASELINE = {
     "wrangler": "name-only",
     # app-shell-ui: keep the full description so page/UI redesign requests can match
     "app-shell-ui": "on",
+    # deep-research: keep the full description so broad multi-angle research
+    # requests auto-trigger it instead of falling back to single-track research
+    "deep-research": "on",
 }
 
 # wxh-owned scalar settings keys merged into settings.json. The skill
